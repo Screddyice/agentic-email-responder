@@ -114,3 +114,10 @@ The agent uses multiple Claude prompts you can customize:
 ## License
 
 MIT
+
+## CI on Crow: one build per commit (2026-12-02)
+
+Crow CI on the src box (https://ci.os.shawn-reddy.com) builds pull requests, manual
+runs and pushes to the default branch. A push to any other branch no longer builds
+on its own, because the pull request build already covers that commit. This halves
+the builds per pull request and the GitHub API calls Crow makes for them.
