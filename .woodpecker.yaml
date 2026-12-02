@@ -2,7 +2,10 @@
 # No secrets: the tests import email-responder.py without an API key and never
 # touch the network.
 when:
-  event: [push, pull_request, manual]
+  - event: pull_request
+  - event: push
+    branch: ${CI_REPO_DEFAULT_BRANCH}
+  - event: manual
 
 steps:
   shellcheck:
