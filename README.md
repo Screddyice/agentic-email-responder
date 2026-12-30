@@ -45,7 +45,8 @@ Gmail Inbox
 
 `DRY_RUN=1` composes and logs every reply but delivers nothing, and **writes no
 state** — so the same messages stay eligible for a later live run to handle for
-real. Use it after any prompt or filter change.
+real. It skips Notion CRM writes, Linear tickets, and Slack notifications.
+Mailbox reads and model calls still run. Use it after any prompt or filter change.
 
 ```
 DRY RUN: would send reply #1 to someone@example.com (842 chars)

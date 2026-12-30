@@ -954,6 +954,9 @@ Line 3: One-sentence reasoning"""
 
 def add_to_crm(info):
     """Add a prospect to the Notion CRM only when they've agreed to book a call."""
+    if DRY_RUN:
+        log("DRY RUN: skipping Notion CRM entry")
+        return
     try:
         data = {
             "parent": {"database_id": CRM_DB_ID},
@@ -982,6 +985,9 @@ def add_to_crm(info):
 
 def create_linear_ticket(info, interest_details):
     """Create a Linear ticket for hot leads."""
+    if DRY_RUN:
+        log("DRY RUN: skipping Linear ticket")
+        return
     if not LINEAR_KEY:
         log("No LINEAR_API_KEY, skipping ticket creation")
         return
@@ -1054,6 +1060,9 @@ Write 2-3 lines: who is this person/company, what's the context, what happened."
 
 
 def notify_slack(info, category, message_num, interest=None):
+    if DRY_RUN:
+        log("DRY RUN: skipping Slack notification")
+        return
     if not SLACK_TOKEN:
         return
 
