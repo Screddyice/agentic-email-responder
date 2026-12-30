@@ -6,6 +6,7 @@ Stdlib only, no test framework to install:  python3 test_recipient_gate.py
 
 import importlib.util
 import unittest
+from unittest.mock import DEFAULT, patch
 
 _spec = importlib.util.spec_from_file_location("responder", "email-responder.py")
 responder = importlib.util.module_from_spec(_spec)
@@ -133,6 +134,36 @@ class HeaderExtraction(unittest.TestCase):
         info = responder.extract_email_info(_message(("To", MAILBOX)))
         self.assertEqual(info["cc"], "")
         self.assertEqual(info["delivered_to"], "")
+
+
+
+class DryRunSideEffects(unittest.TestCase):
+    def test_booked_thread_composes_without_external_writes(self):
+        state = {"processed_ids": [], "response_log": [],
+                 "thread_state": {"thread": {"message_num": 1}}}
+        msg = _message(("To", MAILBOX), ("From", "Pat <pat@example.org>"),
+                       ("Subject", "Discovery call"))
+        msg.update(id="message", threadId="thread", snippet="Booked")
+        with patch.multiple(
+            responder, DRY_RUN=True, FROM_EMAIL=MAILBOX, MATON_KEY="fixture",
+            SLACK_TOKEN="fixture", LINEAR_KEY="fixture", log=DEFAULT,
+            load_state=lambda: state, save_state=DEFAULT,
+            get_crm_contacts=lambda: (set(), set()),
+            get_recent_emails=lambda **kwargs: [{"id": "message"}],
+            get_email_detail=lambda message_id: msg,
+            detect_interest=lambda *args: ("BOOKED", "CELEBRATE", "fixture"),
+            generate_thread_response=DEFAULT, generate_slack_summary=DEFAULT,
+            http_post=DEFAULT,
+        ) as mocks, patch("urllib.request.urlopen") as urlopen:
+            mocks["generate_thread_response"].return_value = "<p>Confirmed</p>"
+            mocks["http_post"].return_value = (200, {})
+            responder.main()
+            mocks["generate_thread_response"].assert_called_once()
+            self.assertTrue(state["thread_state"]["thread"]["complete"])
+            mocks["http_post"].assert_not_called()
+            mocks["generate_slack_summary"].assert_not_called()
+            urlopen.assert_not_called()
+            mocks["save_state"].assert_not_called()
 
 
 if __name__ == "__main__":
